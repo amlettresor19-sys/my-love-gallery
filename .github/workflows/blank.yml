@@ -7,19 +7,22 @@ on:
     branches:
       - main
 
+permissions:
+  contents: read
+
 jobs:
   build-apk:
+    name: Compile Android APK
     runs-on: ubuntu-latest
 
     steps:
-      - name: Get source code
+      - name: Checkout source code
         uses: actions/checkout@v4
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
-          cache: npm
 
       - name: Setup Java
         uses: actions/setup-java@v4
@@ -30,7 +33,14 @@ jobs:
       - name: Setup Android SDK
         uses: android-actions/setup-android@v3
 
-      - name: Install project dependencies
+      - name: Verify project files
+        run: |
+          if [ ! -f package.json ]; then
+            echo "ERROR: package.json is missing at repository root."
+            exit 1
+          fi
+
+      - name: Install dependencies
         run: npm install
 
       - name: Install Capacitor
@@ -55,13 +65,16 @@ jobs:
       - name: Sync Android project
         run: npx cap sync android
 
-      - name: Generate APK
+      - name: Build APK
         working-directory: android
-        run: chmod +x gradlew && ./gradlew assembleDebug
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
 
-      - name: Upload APK
+      - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: My-Love-Gallery-APK
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 14
