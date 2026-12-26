@@ -31,14 +31,18 @@ jobs:
           java-version: 21
 
       - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+        uses: android-actions/setup-android@v4
+        with:
+          accept-android-sdk-licenses: true
+          log-accepted-android-sdk-licenses: false
+          packages: platform-tools
 
-      - name: Verify project files
+      - name: Verify project
         run: |
-          if [ ! -f package.json ]; then
-            echo "ERROR: package.json is missing at repository root."
+          test -f package.json || {
+            echo "ERROR: package.json missing at repository root"
             exit 1
-          fi
+          }
 
       - name: Install dependencies
         run: npm install
@@ -65,13 +69,13 @@ jobs:
       - name: Sync Android project
         run: npx cap sync android
 
-      - name: Build APK
+      - name: Generate APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --no-daemon
 
-      - name: Upload APK artifact
+      - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: My-Love-Gallery-APK
